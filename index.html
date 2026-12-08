@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volt-X Label Portal — Brady M211</title>
+<script type="importmap">
+{ "imports": { "brady-web-sdk": "./vendor/brady-web-sdk/bundle.js" } }
+</script>
+<style>
+  :root { --accent:#0082FB; --ink:#111; --mut:#5a5a5a; --line:#C7C7C7; --bg:#f4f4f4; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#111; color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
+  header .dot { width:12px; height:12px; border-radius:50%; background:#888; flex:none; }
+  header .dot.on { background:#2ecc71; }
+  header h1 { font-size:17px; margin:0; font-weight:bold; }
+  header .sub { font-size:12px; color:#C7C7C7; }
+  main { padding:12px; display:grid; gap:12px; max-width:760px; margin:0 auto; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  h2 { font-size:14px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.04em; color:var(--mut); }
+  button { font-size:16px; padding:12px 16px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; min-height:48px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:bold; }
+  button.danger { border-color:#c0392b; color:#c0392b; }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row > * { flex:0 1 auto; }
+  input[type=text], input[type=number], textarea, select { font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; }
+  textarea { min-height:64px; }
+  label.f { display:block; font-size:13px; color:var(--mut); margin:8px 0 4px; }
+  .status-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 14px; font-size:14px; }
+  .status-grid b { font-weight:bold; }
+  #queueList { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  #queueList li { border:1px solid var(--line); border-radius:8px; padding:8px 10px; display:flex; justify-content:space-between; gap:8px; font-size:15px; }
+  .st { font-size:12px; font-weight:bold; text-transform:uppercase; }
+  .st.done { color:#1e8449; } .st.failed { color:#c0392b; } .st.printing { color:var(--accent); } .st.queued { color:var(--mut); }
+  #previewWrap { text-align:center; }
+  #preview { border:1px solid var(--line); max-width:100%; image-rendering:pixelated; background:#fff; }
+  .msg { font-size:14px; min-height:20px; }
+  .msg.err { color:#c0392b; }
+  .toggle { display:flex; align-items:center; gap:8px; font-size:15px; }
+  .toggle input { width:22px; height:22px; }
+  .small { font-size:12px; color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="connDot"></div>
+  <div>
+    <h1>Volt-X Label Portal</h1>
+    <div class="sub" id="connText">Not connected</div>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>Printer</h2>
+    <div class="status-grid" id="printerStatus">
+      <span>Model</span><b id="psModel">—</b>
+      <span>Battery</span><b id="psBattery">—</b>
+      <span>Supply</span><b id="psSupply">—</b>
+      <span>Remaining</span><b id="psRemaining">—</b>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnConnect">Connect printer</button>
+      <button id="btnDisconnect">Disconnect</button>
+      <button id="btnFeed">Feed</button>
+      <button id="btnCut">Cut</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="toggle"><input type="checkbox" id="chkSim"> Simulation mode (no printer)</label>
+    </div>
+    <p class="msg" id="printerMsg"></p>
+  </section>
+
+  <section>
+    <h2>Make labels</h2>
+    <label class="f">Type</label>
+    <select id="selType">
+      <option value="tag">Tag — plain label</option>
+      <option value="wrap">Wrap — wire wrap, text repeats</option>
+      <option value="flag">Flag — text at both ends</option>
+      <option value="panel">Panel — directory, two columns</option>
+    </select>
+    <label class="f">Text (one label per line; for Panel, entries in order)</label>
+    <textarea id="txtLines" placeholder="M201"></textarea>
+    <div class="row">
+      <div style="flex:1">
+        <label class="f">Copies each</label>
+        <input type="number" id="numCopies" value="1" min="1" max="99">
+      </div>
+      <div style="flex:1">
+        <label class="f">Wrap/flag length (in)</label>
+        <input type="number" id="numLength" value="1.5" min="0.5" max="6" step="0.25">
+      </div>
+      <div style="flex:1">
+        <label class="f">Tape width (in)</label>
+        <select id="selWidth">
+          <option value="0.75" selected>0.75</option>
+          <option value="0.5">0.5</option>
+          <option value="0.375">0.375</option>
+          <option value="0.25">0.25</option>
+        </select>
+      </div>
+    </div>
+    <label class="f">Sequence (M201-M207, or 1-24, or A1,A2,B1)</label>
+    <input type="text" id="txtSeq" placeholder="M201-M207">
+    <div class="row" style="margin-top:10px">
+      <button id="btnExpand">Expand sequence to queue</button>
+      <button class="primary" id="btnAdd">Add text to queue</button>
+    </div>
+    <div id="previewWrap" style="margin-top:10px">
+      <canvas id="preview" width="152" height="120"></canvas>
+      <div class="small">Preview of the first queued label type, at tape width. What you see is what prints.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Queue</h2>
+    <div class="row">
+      <button class="primary" id="btnRun">Print queue</button>
+      <button id="btnStop">Stop</button>
+      <button id="btnClearDone">Clear printed</button>
+      <button class="danger" id="btnClearAll">Clear all</button>
+    </div>
+    <label class="f">Cut</label>
+    <select id="selCut">
+      <option value="0">After each job</option>
+      <option value="1">After each label</option>
+      <option value="2">Never</option>
+      <option value="4">Printer setting</option>
+    </select>
+    <ul id="queueList" style="margin-top:10px"></ul>
+    <p class="msg" id="queueMsg"></p>
+  </section>
+
+  <section>
+    <h2>Agent jobs</h2>
+    <label class="toggle"><input type="checkbox" id="chkAgent" checked> Agent mode — print jobs Watson queues automatically</label>
+    <label class="f">Queue file address</label>
+    <input type="text" id="txtQueueUrl" value="./queue.json">
+    <p class="small">The portal checks this address every 5 seconds. New jobs print in order.
+    A finished job never prints twice, even if the page reloads.</p>
+    <p class="msg" id="agentMsg"></p>
+  </section>
+</main>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
