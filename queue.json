@@ -1,1 +1,19 @@
-{"jobs":[]}
+{
+  "jobs": [
+    {
+      "id": "2026-12-08-first-physical-test",
+      "source": "watson",
+      "note": "first physical test",
+      "items": [
+        {
+          "type": "tag",
+          "lines": [
+            "TEST",
+            "BRADY M211"
+          ],
+          "copies": 1
+        }
+      ]
+    }
+  ]
+}

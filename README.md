@@ -8,7 +8,18 @@ Web SDK, built for field electrical work. Two ways labels get in:
    prints the run. Alec dictates the list in chat; Watson expands and queues
    it; the portal prints.
 
-## Run it
+## Live site (2026-12-08)
+
+Hosted on GitHub Pages from the repo `classA19/classA19.github.io`:
+**https://classa19.github.io/** — open that in Chrome on the Pixel, Connect
+printer, leave the page open. The portal polls `queue.json` in the same repo;
+Watson queues a job by updating the local `queue.json` (tools/queue-push.mjs)
+and pushing it to the repo — Pages republishes in about a minute, and the
+portal picks the job up on its next poll. The acpc copy
+(C:\Users\class\brady-label-portal) is a standby for moving the portal
+in-house later (would need a static server + Tailscale Serve there).
+
+## Run it (self-hosted)
 
 The page must be served over **HTTPS** (Web Bluetooth refuses plain HTTP and
 sandboxed iframes). Any static host works: GitHub Pages, Netlify, or a local
