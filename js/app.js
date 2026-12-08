@@ -1,13 +1,13 @@
 // Portal wiring: printer panel, composer, queue UI, agent intake.
 
-import { RealPrinter, SimPrinter } from './printer.js';
+import { RealPrinter, SimPrinter } from './printer.js?v=2';
 import { PrintQueue, RemoteIntake, jobToItems, jobFullyPrinted } from './queue.js';
 import { expandSequence } from './expand.js';
 import { renderLabel } from './render.js';
 
 const $ = (id) => document.getElementById(id);
 
-let printer = new RealPrinter(onPrinterUpdate);
+let printer = new RealPrinter(onPrinterUpdate, (t) => msg('printerMsg', t));
 const queue = new PrintQueue(renderQueue);
 let intake = null;
 
@@ -120,12 +120,23 @@ function checkAgentJobsDone() {
 $('btnConnect').onclick = async () => {
   msg('printerMsg', 'Connecting…');
   try {
-    await printer.connect();
-    msg('printerMsg', 'Connected.');
-    if ($('chkAgent').checked && queue.items.some((i) => i.status === 'queued')) runQueue();
+    const ok = await printer.connect();
+    if (ok) {
+      msg('printerMsg', 'Connected.');
+      if ($('chkAgent').checked && queue.items.some((i) => i.status === 'queued')) runQueue();
+    } else {
+      const s = printer.snapshot();
+      msg('printerMsg', 'Not connected. Printer said: ' + (s.status || 'no status') +
+        (s.message ? ' — ' + s.message : '') +
+        ' Try Reset printer link below, then connect again.', true);
+    }
   } catch (err) {
     msg('printerMsg', err.message || 'Connection failed.', true);
   }
+};
+$('btnResetLink').onclick = async () => {
+  await printer.resetLink().catch(() => {});
+  msg('printerMsg', 'Printer link reset. Tap Connect printer and pair fresh.');
 };
 $('btnDisconnect').onclick = () => printer.disconnect();
 $('btnFeed').onclick = async () => { if (!await printer.feed()) msg('printerMsg', 'Feed failed.', true); };
@@ -133,7 +144,7 @@ $('btnCut').onclick = async () => { if (!await printer.cut()) msg('printerMsg', 
 
 $('chkSim').onchange = async () => {
   await printer.disconnect().catch(() => {});
-  printer = $('chkSim').checked ? new SimPrinter(onPrinterUpdate) : new RealPrinter(onPrinterUpdate);
+  printer = $('chkSim').checked ? new SimPrinter(onPrinterUpdate) : new RealPrinter(onPrinterUpdate, (t) => msg('printerMsg', t));
   onPrinterUpdate(printer.snapshot());
   msg('printerMsg', $('chkSim').checked ? 'Simulation mode. Connect to use the fake printer.' : 'Simulation off.');
 };

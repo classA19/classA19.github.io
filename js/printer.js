@@ -8,8 +8,9 @@
 const OWNER_KEY = 'blp.m211OwnerId';
 
 export class RealPrinter {
-  constructor(onUpdate) {
+  constructor(onUpdate, onStep) {
     this.onUpdate = onUpdate || (() => {});
+    this.onStep = onStep || (() => {});
     this.sdk = null;
     this.connected = false;
   }
@@ -30,12 +31,36 @@ export class RealPrinter {
   async connect() {
     const sdk = await this._load();
     if (!sdk.isSupportedBrowser()) throw new Error('This browser does not support Web Bluetooth.');
-    const saved = localStorage.getItem(OWNER_KEY) || undefined;
-    const id = await sdk.showDiscoveredBleDevices(saved);
-    if (id) localStorage.setItem(OWNER_KEY, id);
-    this.connected = !!sdk.printerDiscovery?.isConnected || !!id;
+    // SDK facts (from the vendored bundle, verified 2026-12-08):
+    // showDiscoveredBleDevices() takes NO argument and returns a BOOLEAN.
+    // The SDK keeps the printer ownership id itself in
+    // localStorage["ownershipID"]; a stale one can poison pairing, which
+    // is what resetLink() clears.
+    this.onStep('Opening the printer picker…');
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(
+        'The printer did not answer within 60 seconds. Reset the printer link and try again.')), 60000);
+    });
+    let result;
+    try {
+      result = await Promise.race([sdk.showDiscoveredBleDevices(), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+    this.onStep('Picker finished. Printer reports: ' +
+      (sdk.status || 'no status') + (sdk.message ? ' — ' + sdk.message : ''));
+    this.connected = !!sdk.isConnected();
     this.onUpdate(this.snapshot());
     return this.connected;
+  }
+
+  async resetLink() {
+    try { await this.disconnect(); } catch { /* not connected */ }
+    localStorage.removeItem('ownershipID');
+    localStorage.removeItem(OWNER_KEY);
+    this.connected = false;
+    this.onUpdate(this.snapshot());
   }
 
   async disconnect() {
@@ -97,6 +122,8 @@ export class SimPrinter {
     this.connected = false;
     this.onUpdate(this.snapshot());
   }
+
+  async resetLink() { await this.disconnect(); }
 
   async printImage() {
     if (!this.connected) throw new Error('Simulated printer is not connected.');
