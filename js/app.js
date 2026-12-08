@@ -1,6 +1,6 @@
 // Portal wiring: printer panel, composer, queue UI, agent intake.
 
-import { RealPrinter, SimPrinter } from './printer.js?v=2';
+import { RealPrinter, SimPrinter } from './printer.js?v=3';
 import { PrintQueue, RemoteIntake, jobToItems, jobFullyPrinted } from './queue.js';
 import { expandSequence } from './expand.js';
 import { renderLabel } from './render.js';

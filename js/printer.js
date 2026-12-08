@@ -71,11 +71,21 @@ export class RealPrinter {
 
   async printImage(img, copies, cutOption) {
     const sdk = await this._load();
+    // printBitmap silently returns false when the SDK has not yet learned
+    // the supply dimensions from the printer (they stream in over the
+    // first seconds after connect). Wait for them before printing.
+    for (let i = 0; i < 24 && (sdk.substrateWidth == null || sdk.substrateHeight == null); i++) {
+      await new Promise((r) => setTimeout(r, 500));
+    }
     if (copies && copies > 0) sdk.setCopies(parseInt(copies, 10));
     sdk.setCutOption(cutOption ?? 0);
     // Same call shape as Brady's official demo: printBitmap(image, 0.2, 0.0).
     const ok = await sdk.printBitmap(img, 0.2, 0.0);
-    if (!ok) throw new Error(sdk.message || 'Print failed.');
+    if (!ok) {
+      throw new Error(sdk.message ||
+        `Print failed. model=${sdk.printerModel} supply=${sdk.supplyName} ` +
+        `w=${sdk.substrateWidth} h=${sdk.substrateHeight} status=${sdk.status}`);
+    }
     return true;
   }
 
