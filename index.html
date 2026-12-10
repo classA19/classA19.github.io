@@ -136,14 +136,14 @@
 
   <section>
     <h2>Agent jobs</h2>
-    <label class="toggle"><input type="checkbox" id="chkAgent" checked> Agent mode — print jobs Watson queues automatically</label>
+    <label class="toggle"><input type="checkbox" id="chkAgent" checked> Agent mode — receive jobs Watson queues</label>
     <label class="f">Queue file address</label>
     <input type="text" id="txtQueueUrl" value="./queue.json">
-    <p class="small">The portal checks this address every 5 seconds. New jobs print in order.
-    A finished job never prints twice, even if the page reloads.</p>
+    <p class="small">The portal checks this address every 5 seconds. New jobs are added to the queue above.
+    Nothing prints until you tap Print queue. A finished job never prints twice, even if the page reloads.</p>
     <p class="msg" id="agentMsg"></p>
   </section>
 </main>
-<script type="module" src="./js/app.js?v=3"></script>
+<script type="module" src="./js/app.js?v=4"></script>
 </body>
 </html>

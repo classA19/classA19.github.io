@@ -43,23 +43,27 @@ export function renderLabel(item, opts) {
   const dpi = opts.dpi || 203;
   const widthPx = (opts.widthIn || 0.75) * dpi;
   const pad = Math.round(0.04 * dpi);
+  // Lead-in: the M211 loses the first sliver of the bitmap at the leading
+  // edge (first physical test, 2026-12-10: top of the first line clipped).
+  // Every label starts with this much blank so content clears the edge.
+  const lead = Math.round(0.14 * dpi);
   const usable = widthPx - pad * 2;
   const type = item.type || 'tag';
 
   if (type === 'wrap') {
     // Text reads along the cable: each repeat is rotated 90 degrees and the
     // repeats march down the label length.
-    const lengthPx = (item.lengthIn || opts.lengthIn || 1.5) * dpi;
+    const lengthPx = (item.lengthIn || opts.lengthIn || 1.5) * dpi + lead;
     const [c, ctx] = makeCanvas(widthPx, lengthPx);
     const text = (item.text || '').toString();
     const px = fitFont(ctx, text, lengthPx * 0.3, widthPx * 0.6);
     ctx.font = FONT(px);
     ctx.textAlign = 'center';
     const step = px * 1.6;
-    const rows = Math.max(1, Math.floor(lengthPx / step));
+    const rows = Math.max(1, Math.floor((lengthPx - lead) / step));
     for (let i = 0; i < rows; i++) {
       ctx.save();
-      ctx.translate(widthPx / 2, (i + 0.5) * (lengthPx / rows));
+      ctx.translate(widthPx / 2, lead + (i + 0.5) * ((lengthPx - lead) / rows));
       ctx.rotate(-Math.PI / 2);
       ctx.fillText(text, 0, 0);
       ctx.restore();
@@ -68,14 +72,14 @@ export function renderLabel(item, opts) {
   }
 
   if (type === 'flag') {
-    const lengthPx = (item.lengthIn || opts.lengthIn || 2.0) * dpi;
+    const lengthPx = (item.lengthIn || opts.lengthIn || 2.0) * dpi + lead;
     const [c, ctx] = makeCanvas(widthPx, lengthPx);
     const text = (item.text || '').toString();
     const px = fitFont(ctx, text, usable, widthPx * 0.44);
     ctx.font = FONT(px);
     ctx.textAlign = 'center';
     const blockH = lengthPx * 0.3;
-    ctx.fillText(text, widthPx / 2, blockH / 2, usable);
+    ctx.fillText(text, widthPx / 2, lead + blockH / 2, usable);
     ctx.fillText(text, widthPx / 2, lengthPx - blockH / 2, usable);
     return c;
   }
@@ -84,7 +88,7 @@ export function renderLabel(item, opts) {
     const lines = (item.lines || []).map(String);
     const rows = Math.max(1, Math.ceil(lines.length / 2));
     const linePx = Math.round(widthPx * 0.3);
-    const lengthPx = rows * linePx + pad * 2;
+    const lengthPx = rows * linePx + pad * 2 + lead;
     const [c, ctx] = makeCanvas(widthPx, lengthPx);
     const colW = widthPx / 2;
     lines.forEach((line, i) => {
@@ -93,7 +97,7 @@ export function renderLabel(item, opts) {
       const px = fitFont(ctx, line, colW - pad * 1.5, linePx * 0.66);
       ctx.font = FONT(px);
       ctx.textAlign = 'left';
-      ctx.fillText(line, pad + col * colW, pad + row * linePx + linePx / 2, colW - pad * 1.5);
+      ctx.fillText(line, pad + col * colW, lead + pad + row * linePx + linePx / 2, colW - pad * 1.5);
     });
     return c;
   }
@@ -101,13 +105,13 @@ export function renderLabel(item, opts) {
   // tag (default): lines stacked along the length.
   const lines = (item.lines && item.lines.length ? item.lines : [item.text || '']).map(String);
   const linePx = Math.round(widthPx * 0.36);
-  const lengthPx = Math.max(Math.round(0.6 * dpi), lines.length * linePx + pad * 2);
+  const lengthPx = Math.max(Math.round(0.6 * dpi), lines.length * linePx + pad * 2) + lead;
   const [c, ctx] = makeCanvas(widthPx, lengthPx);
   ctx.textAlign = 'center';
   lines.forEach((line, i) => {
     const px = fitFont(ctx, line, usable, linePx * 0.8);
     ctx.font = FONT(px);
-    ctx.fillText(line, widthPx / 2, pad + i * linePx + linePx / 2, usable);
+    ctx.fillText(line, widthPx / 2, lead + pad + i * linePx + linePx / 2, usable);
   });
   return c;
 }

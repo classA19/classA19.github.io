@@ -1,6 +1,6 @@
 // Portal wiring: printer panel, composer, queue UI, agent intake.
 
-import { RealPrinter, SimPrinter } from './printer.js?v=3';
+import { RealPrinter, SimPrinter } from './printer.js?v=4';
 import { PrintQueue, RemoteIntake, jobToItems, jobFullyPrinted } from './queue.js';
 import { expandSequence } from './expand.js';
 import { renderLabel } from './render.js';
@@ -93,8 +93,7 @@ function startIntake() {
       intake.markJobDone(job.id);
       return;
     }
-    msg('agentMsg', `Job received: ${job.note || job.id} (${added.length} labels)`);
-    if ($('chkAgent').checked && printer.connected && !queue.running) runQueue();
+    msg('agentMsg', `Job received: ${job.note || job.id} (${added.length} labels) — tap Print queue when ready.`);
   });
   if ($('chkAgent').checked) intake.start(5000);
 }
@@ -122,8 +121,7 @@ $('btnConnect').onclick = async () => {
   try {
     const ok = await printer.connect();
     if (ok) {
-      msg('printerMsg', 'Connected.');
-      if ($('chkAgent').checked && queue.items.some((i) => i.status === 'queued')) runQueue();
+      msg('printerMsg', 'Connected. Nothing prints until you tap Print queue.');
     } else {
       const s = printer.snapshot();
       msg('printerMsg', 'Not connected. Printer said: ' + (s.status || 'no status') +
